@@ -112,12 +112,16 @@ export class Figure extends Entity {
     this.held = false;
     this.lift = Math.max(this.lift, 0);
     this.fallVel = 0;
-    // In side-on worlds the release height can select a special outcome
-    // (e.g. fall over when low, explode when high) applied on landing.
-    this.pendingDrop =
-      this.ctx.projection === "sideOn"
-        ? this.pickDropRoutine(this.position.y + this.lift)
-        : null;
+    // In side-on worlds the *distance the figure will fall* (release height
+    // minus whatever surface it lands on) can select a special outcome — e.g.
+    // fall over from a short drop, explode from a high one.
+    if (this.ctx.projection === "sideOn") {
+      const releaseHeight = this.position.y + this.lift;
+      const floor = this.ctx.groundLevelAt(this.position.x, releaseHeight);
+      this.pendingDrop = this.pickDropRoutine(releaseHeight - floor);
+    } else {
+      this.pendingDrop = null;
+    }
     this.setAction("fall");
   }
 
@@ -171,13 +175,13 @@ export class Figure extends Entity {
     this.timer = routine.hold ?? 0;
   }
 
-  private pickDropRoutine(height: number): FigureRoutine | null {
+  private pickDropRoutine(distance: number): FigureRoutine | null {
     const outcomes = this.config.dropOutcomes;
     if (!outcomes || outcomes.length === 0) return null;
     let best: DropOutcome | null = null;
     for (const outcome of outcomes) {
       if (
-        height >= outcome.minHeight &&
+        distance >= outcome.minHeight &&
         (!best || outcome.minHeight > best.minHeight)
       ) {
         best = outcome;
@@ -253,6 +257,15 @@ export class Figure extends Entity {
     this.faceTowards(target.x);
     this.position.x += (dx / dist) * step;
     this.position.y += (dy / dist) * step;
+
+    // Side-on: if we walk off the edge of a surface, drop to the ground.
+    if (this.ctx.projection === "sideOn") {
+      const support = this.ctx.groundLevelAt(this.position.x, this.position.y);
+      if (this.position.y > support + 1e-3) {
+        this.pendingDrop = null;
+        this.setAction("fall");
+      }
+    }
   }
 
   private beginEnter(): void {
@@ -267,13 +280,14 @@ export class Figure extends Entity {
 
   private updateFall(dt: number): void {
     if (this.ctx.projection === "sideOn") {
-      // Platformer gravity: settle any lift, then accelerate back to the
-      // ground line (y = 0) before lying down briefly and getting up.
+      // Platformer gravity: settle any lift, then fall to the supporting
+      // surface (a structure ledge under us, or the ground at y = 0).
       if (this.lift > 0) this.lift = Math.max(0, this.lift - dt * 8);
-      if (this.position.y > 0) {
+      const floor = this.ctx.groundLevelAt(this.position.x, this.position.y);
+      if (this.position.y > floor) {
         this.fallVel += GRAVITY * dt;
-        this.position.y = Math.max(0, this.position.y - this.fallVel * dt);
-        if (this.position.y === 0) this.fallVel = 0;
+        this.position.y = Math.max(floor, this.position.y - this.fallVel * dt);
+        if (this.position.y <= floor) this.fallVel = 0;
         return;
       }
     } else if (this.lift > 0) {

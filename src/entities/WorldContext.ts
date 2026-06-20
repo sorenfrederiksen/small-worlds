@@ -21,6 +21,11 @@ export interface WorldContext {
   sheetFor(def: SpriteSheetDef, pixelated: boolean): SpriteSheet;
   /** Look up another entity by id (for reciprocated interactions). */
   getEntity(id: string): Entity | undefined;
+  /**
+   * Highest landable surface height at world-x `x` that is at or below
+   * `ceiling` (0 = the ground). Used for side-on landing and walk-off checks.
+   */
+  groundLevelAt(x: number, ceiling: number): number;
   /** All entities currently in the world. */
   readonly entities: ReadonlyArray<Entity>;
 }

@@ -168,7 +168,7 @@ export interface FigureGesture {
 
 /** A height-dependent outcome when a held figure is dropped (side-on worlds only). */
 export interface DropOutcome {
-  /** Minimum drop height (world units) for this outcome to apply. */
+  /** Minimum distance fallen (world units) for this outcome to apply. */
   minHeight: number;
   /** The routine to perform on landing. */
   routine: FigureRoutine;
@@ -181,9 +181,10 @@ export interface FigureConfig extends EntityConfigBase {
   /** Viewer gestures (e.g. click N times) that trigger one-shot routines. */
   gestures?: FigureGesture[];
   /**
-   * Height-dependent landing outcomes when the viewer drops the figure in a
+   * Distance-dependent landing outcomes when the viewer drops the figure in a
    * side-on world. The outcome with the greatest `minHeight` not exceeding the
-   * release height wins; if none match, the figure simply falls over.
+   * distance the figure actually falls (release height minus the surface it
+   * lands on) wins; if none match, the figure simply falls over.
    */
   dropOutcomes?: DropOutcome[];
 }
@@ -203,6 +204,23 @@ export interface StructureConfig extends EntityConfigBase {
    * `{ min: 3, max: 7 }`.
    */
   dwell?: { min: number; max: number };
+  /**
+   * Landable surfaces (ledges, rooftops, table tops) a figure can be dropped
+   * onto in a side-on world. A falling figure lands on the highest surface
+   * beneath it whose horizontal span covers its position; otherwise it falls to
+   * the ground. Ignored in top-down worlds.
+   */
+  surfaces?: StructureSurface[];
+}
+
+/** A horizontal ledge of a structure that a figure can land on (side-on worlds). */
+export interface StructureSurface {
+  /** Height of the surface above the ground line, in world units. */
+  height: number;
+  /** Half the surface's horizontal span, in world units. Defaults to half the sprite width. */
+  halfWidth?: number;
+  /** Horizontal offset of the surface centre from the structure's x. Default 0. */
+  offsetX?: number;
 }
 
 /** An animated sub-region of a structure that responds to actions. */

@@ -50,6 +50,7 @@ export class Simulation {
       bounds: this.bounds,
       sheetFor: (def, pixelated) => this.sheetFor(def, pixelated),
       getEntity: (id) => this.byId.get(id),
+      groundLevelAt: (x, ceiling) => this.groundLevelAt(x, ceiling),
       entities: this.entityList,
     };
 
@@ -84,6 +85,27 @@ export class Simulation {
   /** Look up a typed entity. */
   getEntity(id: string): Entity | undefined {
     return this.byId.get(id);
+  }
+
+  /**
+   * Highest landable surface at world-x `x` that is at or below `ceiling`
+   * (0 = the ground line). Side-on worlds use this for landing and walk-off.
+   */
+  private groundLevelAt(x: number, ceiling: number): number {
+    let floor = 0;
+    for (const entity of this.entityList) {
+      if (!(entity instanceof Structure)) continue;
+      for (const s of entity.surfaces) {
+        if (
+          s.height > floor &&
+          s.height <= ceiling + 1e-4 &&
+          Math.abs(x - s.centerX) <= s.halfWidth
+        ) {
+          floor = s.height;
+        }
+      }
+    }
+    return floor;
   }
 
   /** Advance the whole world by `dt` seconds (clamped to avoid huge jumps). */

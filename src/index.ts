@@ -52,6 +52,7 @@ export type {
   FigureConfig,
   StructureConfig,
   StructurePartDef,
+  StructureSurface,
   DecorationConfig,
   CameraConfig,
   WorldConfig,

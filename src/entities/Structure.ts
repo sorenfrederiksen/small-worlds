@@ -61,12 +61,21 @@ export class Structure extends Entity {
   readonly kind = "structure" as const;
   readonly config: StructureConfig;
   readonly enterable: boolean;
+  /** Resolved landable surfaces in world space (side-on worlds). */
+  readonly surfaces: { centerX: number; halfWidth: number; height: number }[];
   private readonly parts = new Map<string, StructurePart>();
 
   constructor(config: StructureConfig, ctx: WorldContext) {
     super(config, "structure", ctx);
     this.config = config;
     this.enterable = config.enterable ?? false;
+
+    const halfWidth = this.size.x / 2;
+    this.surfaces = (config.surfaces ?? []).map((s) => ({
+      centerX: this.position.x + (s.offsetX ?? 0),
+      halfWidth: s.halfWidth ?? halfWidth,
+      height: s.height,
+    }));
 
     const sheet = this.animator.sheet;
     const size = this.size;

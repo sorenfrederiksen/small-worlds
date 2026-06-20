@@ -52,6 +52,8 @@ export function createCityscape(): WorldConfig {
         enterable: true,
         // Visitors linger in the café for a good while.
         dwell: { min: 5, max: 10 },
+        // A rooftop you can drop figures onto.
+        surfaces: [{ height: 3.4, halfWidth: 1.5 }],
         parts: { enter: { animation: "enter" } },
       },
       {
@@ -63,6 +65,8 @@ export function createCityscape(): WorldConfig {
         enterable: true,
         // Quick in-and-out at the tower.
         dwell: { min: 2, max: 4 },
+        // Tower rooftop.
+        surfaces: [{ height: 3.6, halfWidth: 1.6 }],
         parts: { enter: { animation: "enter" } },
       },
 
