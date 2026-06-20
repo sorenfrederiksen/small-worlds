@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Small Worlds — Cityscape</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #afd4e8;
+        font-family: system-ui, sans-serif;
+      }
+      #app {
+        position: fixed;
+        inset: 0;
+      }
+      .hint {
+        position: fixed;
+        left: 12px;
+        bottom: 12px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        font-size: 13px;
+        pointer-events: none;
+      }
+      .views {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        display: flex;
+        gap: 6px;
+        font-size: 13px;
+      }
+      .views a {
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        text-decoration: none;
+      }
+      body[data-view='sideon'] .views a[href$='sideon'],
+      body[data-view='topdown'] .views a[href$='topdown'] {
+        background: #fff;
+        color: #111;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <nav class="views">
+      <a href="?view=sideon">Side-on</a>
+      <a href="?view=topdown">Top-down</a>
+    </nav>
+    <div class="hint">Drag a little person into the air to pick them up, then let go.</div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
