@@ -48,6 +48,24 @@
         color: #111;
         font-weight: 600;
       }
+      .mute {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        padding: 6px 10px;
+        border: none;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .mute::after {
+        content: 'Sound on';
+      }
+      .mute[data-muted='true']::after {
+        content: 'Sound off';
+      }
     </style>
   </head>
   <body>
@@ -56,6 +74,7 @@
       <a href="?view=sideon">Side-on</a>
       <a href="?view=topdown">Top-down</a>
     </nav>
+    <button id="mute" class="mute" type="button" aria-label="Toggle sound"></button>
     <div class="hint">Drag a little person into the air to pick them up, then let go.</div>
     <script type="module" src="./main.ts"></script>
   </body>

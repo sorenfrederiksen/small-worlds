@@ -55,6 +55,27 @@ export interface SpriteAnimationDef {
   fps?: number;
   /** Loop forever (default) or play once and hold the last frame. */
   loop?: boolean;
+  /**
+   * Optional sound to play with this animation. A bare string is shorthand for
+   * `{ url }` played when the animation starts (and on each loop). Requires the
+   * world's sound system, which is created lazily on first use.
+   */
+  sound?: string | AnimationSound;
+}
+
+/** A sound attached to a sprite animation. */
+export interface AnimationSound {
+  /** URL or data URI of the audio file. */
+  url: string;
+  /** Volume for this sound, 0..1. Default 1. */
+  volume?: number;
+  /**
+   * Which positions within the animation's `frames` list trigger the sound.
+   * Default `[0]` (on start, and on each loop). Use e.g. `[0, 2]` for footsteps.
+   */
+  on?: number[];
+  /** Random pitch variation, e.g. `0.1` = ±10%, for variety. Default 0. */
+  detune?: number;
 }
 
 /**
@@ -345,6 +366,17 @@ export interface WorldConfig {
   maxPixelRatio?: number;
   /** Pause the simulation when the canvas scrolls off-screen (default true). */
   pauseOffscreen?: boolean;
+  /** Sound system settings (master volume / mute) for animation sounds. */
+  sound?: {
+    muted?: boolean;
+    volume?: number;
+    /**
+     * Id of a DOM element (e.g. a button) to wire up as a mute/unmute toggle.
+     * The element gets `aria-pressed` and `data-muted` attributes reflecting
+     * the current state. Handled by the `World` runner and the React adapter.
+     */
+    muteToggle?: string;
+  };
   /** The entities that populate the world. */
   entities: EntityConfig[];
 }

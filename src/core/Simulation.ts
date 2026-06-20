@@ -9,6 +9,7 @@ import { Structure } from "../entities/Structure";
 import { Decoration } from "../entities/Decoration";
 import type { WorldContext } from "../entities/WorldContext";
 import { BehaviorDirector } from "../behavior/BehaviorDirector";
+import { SoundPlayer } from "../audio/SoundPlayer";
 
 const DEFAULT_BOUNDS = { min: { x: -10, y: -6 }, max: { x: 10, y: 6 } };
 
@@ -36,15 +37,19 @@ export class Simulation {
   private readonly byId = new Map<string, Entity>();
   private readonly director: BehaviorDirector;
   private readonly ctx: WorldContext;
+  /** Shared sound player for animation sounds (lazily creates an AudioContext). */
+  readonly sound: SoundPlayer;
 
   constructor(config: WorldConfig) {
     this.rng = new Rng(config.seed ?? "small-world");
     this.bounds = config.bounds ?? DEFAULT_BOUNDS;
     this.root.name = "small-world";
+    this.sound = new SoundPlayer(config.sound);
 
     this.ctx = {
       rng: this.rng,
       textures: this.textures,
+      sound: this.sound,
       projection: config.projection ?? "topDown",
       quad: this.quad,
       bounds: this.bounds,
@@ -146,6 +151,7 @@ export class Simulation {
     this.sheetCache.clear();
     this.quad.dispose();
     this.textures.dispose();
+    this.sound.dispose();
     this.root.removeFromParent();
   }
 }

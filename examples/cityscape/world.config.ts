@@ -9,6 +9,7 @@ import {
   buildCloudSheet,
   buildFigureSheet,
 } from "./sprites";
+import { boom, chirp, screamTone } from "./sounds";
 
 /**
  * A small cityscape: a handful of citizens roaming a 2D plane, a couple of
@@ -23,6 +24,14 @@ export function createCityscape(): WorldConfig {
   const cafeSheet = buildBuildingSheet("#d8a657");
   const towerSheet = buildBuildingSheet("#7daea3");
   const cloudSheet = buildCloudSheet();
+
+  // Attach sounds to a few figure animations (occasional, event-driven ones so
+  // the looping scene doesn't get noisy).
+  for (const sheet of [citizenSheet, dancerSheet]) {
+    sheet.animations.greet.sound = { url: chirp, volume: 0.4, detune: 0.1 };
+    sheet.animations.scream.sound = { url: screamTone, volume: 0.35 };
+    sheet.animations.explode.sound = { url: boom, volume: 0.6 };
+  }
 
   // Side-on (Mario-style) plane: x is horizontal, y is height above the ground
   // line at y = 0. Switch `projection` to 'topDown' for the overhead look.
@@ -41,6 +50,8 @@ export function createCityscape(): WorldConfig {
     projection: "sideOn",
     background: "#afd4e8",
     bounds,
+    // Wire the #mute button in index.html to toggle sound.
+    sound: { muteToggle: "mute" },
     camera: { viewHeight: 10, center: { x: 0, y: 3.5 } },
     entities: [
       // --- Structures -----------------------------------------------------

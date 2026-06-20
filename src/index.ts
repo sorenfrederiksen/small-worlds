@@ -31,7 +31,11 @@ export { SpriteSheet } from "./sprites/SpriteSheet";
 export { SpriteAnimator } from "./sprites/SpriteAnimator";
 export type { AnimationEndHandler } from "./sprites/SpriteAnimator";
 export { TextureCache } from "./sprites/TextureCache";
-
+// Audio
+export { SoundPlayer } from "./audio/SoundPlayer";
+export type { SoundPlayerOptions, PlayOptions } from "./audio/SoundPlayer";
+export { bindMuteToggle } from "./audio/muteToggle";
+export type { MuteToggleOptions } from "./audio/muteToggle";
 // Public configuration types
 export type {
   Vec2,
@@ -43,6 +47,7 @@ export type {
   SpriteAnimationDef,
   SpriteSheetDef,
   SpriteVisual,
+  AnimationSound,
   InteractionRule,
   BehaviorConfig,
   FigureRoutine,

@@ -1,6 +1,7 @@
-import * as THREE from 'three';
-import type { SpriteAnimationDef } from '../core/types';
-import { SpriteSheet } from './SpriteSheet';
+import * as THREE from "three";
+import type { SpriteAnimationDef } from "../core/types";
+import type { SoundPlayer } from "../audio/SoundPlayer";
+import { SpriteSheet } from "./SpriteSheet";
 
 /** Callback fired when a non-looping animation reaches its final frame. */
 export type AnimationEndHandler = (name: string) => void;
@@ -9,6 +10,9 @@ export type AnimationEndHandler = (name: string) => void;
  * Drives frame playback for a single sprite by mutating its texture's UV
  * offset. Designed to be cheap to `update()` every frame for hundreds of
  * sprites: no allocations in the hot path, integer frame stepping only.
+ *
+ * Optionally plays per-animation sounds (see {@link SpriteAnimationDef.sound})
+ * via a shared {@link SoundPlayer}.
  */
 export class SpriteAnimator {
   readonly sheet: SpriteSheet;
@@ -16,19 +20,31 @@ export class SpriteAnimator {
   readonly texture: THREE.Texture;
 
   private current: SpriteAnimationDef | null = null;
-  private currentName = '';
+  private currentName = "";
   private frameIndex = 0;
   private elapsed = 0;
   private finished = false;
   private readonly tmp = new THREE.Vector2();
+  private readonly sound: SoundPlayer | null;
 
   onEnd: AnimationEndHandler | null = null;
 
-  constructor(sheet: SpriteSheet) {
+  constructor(sheet: SpriteSheet, sound: SoundPlayer | null = null) {
     this.sheet = sheet;
+    this.sound = sound;
     this.texture = sheet.texture.clone();
     this.texture.needsUpdate = true;
     this.texture.repeat.copy(sheet.frameRepeat);
+
+    // Preload any animation sounds so the first play is instant.
+    if (sound) {
+      for (const def of Object.values(sheet.def.animations)) {
+        if (def.sound)
+          sound.preload(
+            typeof def.sound === "string" ? def.sound : def.sound.url,
+          );
+      }
+    }
   }
 
   get name(): string {
@@ -50,6 +66,7 @@ export class SpriteAnimator {
     this.elapsed = 0;
     this.finished = false;
     this.applyFrame();
+    this.playSoundForFrame(0);
   }
 
   /** Advance playback by `dt` seconds. */
@@ -74,6 +91,17 @@ export class SpriteAnimator {
         this.frameIndex = 0;
       }
       this.applyFrame();
+      this.playSoundForFrame(this.frameIndex);
+    }
+  }
+
+  private playSoundForFrame(frameInAnim: number): void {
+    const snd = this.current?.sound;
+    if (!snd || !this.sound) return;
+    const def = typeof snd === "string" ? { url: snd } : snd;
+    const on = def.on ?? [0];
+    if (on.includes(frameInAnim)) {
+      this.sound.play(def.url, { volume: def.volume, detune: def.detune });
     }
   }
 

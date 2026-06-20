@@ -1,7 +1,8 @@
-import * as THREE from 'three';
-import { Simulation } from './Simulation';
-import type { WorldConfig } from './types';
-import { PointerControls } from '../interaction/PointerControls';
+import * as THREE from "three";
+import { Simulation } from "./Simulation";
+import type { WorldConfig } from "./types";
+import { PointerControls } from "../interaction/PointerControls";
+import { bindMuteToggle } from "../audio/muteToggle";
 
 export interface WorldRunnerOptions {
   /** Existing canvas to render into. One is created if omitted. */
@@ -41,16 +42,18 @@ export class World {
   private visible = true;
   private resizeObserver?: ResizeObserver;
   private intersectionObserver?: IntersectionObserver;
+  private unbindMuteToggle?: () => void;
 
   constructor(config: WorldConfig, options: WorldRunnerOptions = {}) {
     this.config = config;
-    this.maxPixelRatio = config.maxPixelRatio ?? Math.min(window.devicePixelRatio || 1, 2);
+    this.maxPixelRatio =
+      config.maxPixelRatio ?? Math.min(window.devicePixelRatio || 1, 2);
 
-    this.canvas = options.canvas ?? document.createElement('canvas');
+    this.canvas = options.canvas ?? document.createElement("canvas");
     if (!options.canvas) {
-      this.canvas.style.display = 'block';
-      this.canvas.style.width = '100%';
-      this.canvas.style.height = '100%';
+      this.canvas.style.display = "block";
+      this.canvas.style.width = "100%";
+      this.canvas.style.height = "100%";
       (options.container ?? document.body).appendChild(this.canvas);
     }
 
@@ -58,14 +61,19 @@ export class World {
       canvas: this.canvas,
       antialias: true,
       alpha: !config.background,
-      powerPreference: 'high-performance',
+      powerPreference: "high-performance",
     });
     this.renderer.setPixelRatio(this.maxPixelRatio);
-    if (config.background) this.scene.background = new THREE.Color(config.background);
+    if (config.background)
+      this.scene.background = new THREE.Color(config.background);
 
     const viewHeight = config.camera?.viewHeight ?? 12;
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-    this.camera.position.set(config.camera?.center?.x ?? 0, config.camera?.center?.y ?? 0, 10);
+    this.camera.position.set(
+      config.camera?.center?.x ?? 0,
+      config.camera?.center?.y ?? 0,
+      10,
+    );
     this.camera.lookAt(this.camera.position.x, this.camera.position.y, 0);
     this.camera.userData.viewHeight = viewHeight;
 
@@ -73,7 +81,17 @@ export class World {
     this.scene.add(this.simulation.root);
 
     if (options.interactive ?? true) {
-      this.controls = new PointerControls(this.canvas, this.camera, () => this.simulation.entities);
+      this.controls = new PointerControls(
+        this.canvas,
+        this.camera,
+        () => this.simulation.entities,
+      );
+    }
+
+    // Wire an optional mute/unmute toggle element from the config.
+    const toggleId = config.sound?.muteToggle;
+    if (toggleId) {
+      this.unbindMuteToggle = bindMuteToggle(this.simulation.sound, toggleId);
     }
 
     this.resize();
@@ -128,14 +146,14 @@ export class World {
   }
 
   private observe(): void {
-    if (typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== "undefined") {
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(this.canvas);
     } else {
-      window.addEventListener('resize', this.resize);
+      window.addEventListener("resize", this.resize);
     }
 
-    if (typeof IntersectionObserver !== 'undefined') {
+    if (typeof IntersectionObserver !== "undefined") {
       this.intersectionObserver = new IntersectionObserver(
         (entries) => {
           this.visible = entries[0]?.isIntersecting ?? true;
@@ -151,7 +169,8 @@ export class World {
     this.stop();
     this.resizeObserver?.disconnect();
     this.intersectionObserver?.disconnect();
-    window.removeEventListener('resize', this.resize);
+    window.removeEventListener("resize", this.resize);
+    this.unbindMuteToggle?.();
     this.controls?.dispose();
     this.simulation.dispose();
     this.renderer.dispose();

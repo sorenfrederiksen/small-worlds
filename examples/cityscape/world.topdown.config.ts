@@ -29,6 +29,7 @@ export function createOverheadCityscape(): WorldConfig {
     projection: "topDown",
     background: "#7fae6a",
     bounds,
+    sound: { muteToggle: "mute" },
     camera: { viewHeight: 12, center: { x: 0, y: 0 } },
     entities: [
       // --- Structures -----------------------------------------------------

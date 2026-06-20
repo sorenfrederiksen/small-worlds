@@ -3,6 +3,7 @@ import type { Rng } from "../core/math";
 import type { Projection, SpriteSheetDef, Vec2 } from "../core/types";
 import { SpriteSheet } from "../sprites/SpriteSheet";
 import { TextureCache } from "../sprites/TextureCache";
+import type { SoundPlayer } from "../audio/SoundPlayer";
 import type { Entity } from "./Entity";
 
 /**
@@ -12,6 +13,8 @@ import type { Entity } from "./Entity";
 export interface WorldContext {
   readonly rng: Rng;
   readonly textures: TextureCache;
+  /** Shared sound player for animation sounds. */
+  readonly sound: SoundPlayer;
   /** How the plane is interpreted (overhead depth vs flat platformer). */
   readonly projection: Projection;
   /** Unit (1x1) quad geometry shared by every sprite mesh for cheap batching. */

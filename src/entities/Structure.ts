@@ -20,8 +20,9 @@ class StructurePart {
     quad: THREE.PlaneGeometry,
     width: number,
     height: number,
+    sound: import("../audio/SoundPlayer").SoundPlayer | null,
   ) {
-    this.animator = new SpriteAnimator(sheet);
+    this.animator = new SpriteAnimator(sheet, sound);
     const material = new THREE.MeshBasicMaterial({
       map: this.animator.texture,
       transparent: true,
@@ -90,7 +91,14 @@ export class Structure extends Entity {
     const sheet = this.animator.sheet;
     const size = this.size;
     for (const [name, def] of Object.entries(config.parts ?? {})) {
-      const part = new StructurePart(def, sheet, ctx.quad, size.x, size.y);
+      const part = new StructurePart(
+        def,
+        sheet,
+        ctx.quad,
+        size.x,
+        size.y,
+        ctx.sound,
+      );
       // Align the part to the building's anchored quad, plus any author offset.
       part.mesh.position.set(
         this.mesh.position.x + (def.offset?.x ?? 0),

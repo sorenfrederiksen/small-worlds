@@ -1,10 +1,11 @@
-import * as React from 'react';
-import { useEffect, useMemo, useRef } from 'react';
-import * as THREE from 'three';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Simulation } from '../core/Simulation';
-import type { WorldConfig } from '../core/types';
-import { PointerControls } from '../interaction/PointerControls';
+import * as React from "react";
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Simulation } from "../core/Simulation";
+import type { WorldConfig } from "../core/types";
+import { PointerControls } from "../interaction/PointerControls";
+import { bindMuteToggle } from "../audio/muteToggle";
 
 export interface SmallWorldProps {
   /** The world to render. */
@@ -21,7 +22,7 @@ export interface SmallWorldProps {
    * R3F's `frameloop`; defaults to `'always'`. Set `'demand'` for fully static
    * scenes you advance manually.
    */
-  frameloop?: 'always' | 'demand' | 'never';
+  frameloop?: "always" | "demand" | "never";
 }
 
 /**
@@ -38,22 +39,38 @@ export function SmallWorld({
   onReady,
   style,
   className,
-  frameloop = 'always',
+  frameloop = "always",
 }: SmallWorldProps): React.ReactElement {
-  const dpr = config.maxPixelRatio ?? Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, 2);
+  const dpr =
+    config.maxPixelRatio ??
+    Math.min(typeof window !== "undefined" ? window.devicePixelRatio : 1, 2);
 
   return (
     <Canvas
       className={className}
-      style={{ width: '100%', height: '100%', display: 'block', ...style }}
+      style={{ width: "100%", height: "100%", display: "block", ...style }}
       orthographic
       frameloop={frameloop}
       dpr={dpr}
-      gl={{ antialias: true, alpha: !config.background, powerPreference: 'high-performance' }}
+      gl={{
+        antialias: true,
+        alpha: !config.background,
+        powerPreference: "high-performance",
+      }}
       // The scene fills the frustum; we set it manually in WorldScene.
-      camera={{ position: [config.camera?.center?.x ?? 0, config.camera?.center?.y ?? 0, 10], near: 0.1, far: 100 }}
+      camera={{
+        position: [
+          config.camera?.center?.x ?? 0,
+          config.camera?.center?.y ?? 0,
+          10,
+        ],
+        near: 0.1,
+        far: 100,
+      }}
     >
-      {config.background ? <color attach="background" args={[config.background]} /> : null}
+      {config.background ? (
+        <color attach="background" args={[config.background]} />
+      ) : null}
       <WorldScene config={config} interactive={interactive} onReady={onReady} />
     </Canvas>
   );
@@ -66,7 +83,11 @@ interface WorldSceneProps {
 }
 
 /** Internal: lives inside the R3F <Canvas> and drives the simulation. */
-function WorldScene({ config, interactive, onReady }: WorldSceneProps): React.ReactElement {
+function WorldScene({
+  config,
+  interactive,
+  onReady,
+}: WorldSceneProps): React.ReactElement {
   const simulation = useMemo(() => new Simulation(config), [config]);
   const { camera, gl, size } = useThree();
   const controlsRef = useRef<PointerControls | null>(null);
@@ -88,7 +109,11 @@ function WorldScene({ config, interactive, onReady }: WorldSceneProps): React.Re
   // Pointer pick-up controls, scoped to the canvas element.
   useEffect(() => {
     if (!interactive) return;
-    const controls = new PointerControls(gl.domElement, camera, () => simulation.entities);
+    const controls = new PointerControls(
+      gl.domElement,
+      camera,
+      () => simulation.entities,
+    );
     controlsRef.current = controls;
     return () => {
       controls.dispose();
@@ -101,6 +126,13 @@ function WorldScene({ config, interactive, onReady }: WorldSceneProps): React.Re
     return () => simulation.dispose();
   }, [simulation, onReady]);
 
+  // Wire an optional mute/unmute toggle element from the config.
+  useEffect(() => {
+    const toggleId = config.sound?.muteToggle;
+    if (!toggleId) return;
+    return bindMuteToggle(simulation.sound, toggleId);
+  }, [simulation, config.sound?.muteToggle]);
+
   useFrame((_state, delta) => {
     simulation.update(delta);
   });
@@ -108,5 +140,5 @@ function WorldScene({ config, interactive, onReady }: WorldSceneProps): React.Re
   return <primitive object={simulation.root} />;
 }
 
-export { Simulation } from '../core/Simulation';
-export type { WorldConfig } from '../core/types';
+export { Simulation } from "../core/Simulation";
+export type { WorldConfig } from "../core/types";

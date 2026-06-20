@@ -44,7 +44,7 @@ export abstract class Entity {
 
     const pixelated = config.visual.pixelated ?? true;
     const sheet = ctx.sheetFor(config.visual.sheet, pixelated);
-    this.animator = new SpriteAnimator(sheet);
+    this.animator = new SpriteAnimator(sheet, ctx.sound);
 
     const scale = config.scale ?? 1;
     const width = config.visual.width * scale;
