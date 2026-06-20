@@ -74,6 +74,15 @@ export class Figure extends Entity {
     );
   }
 
+  /**
+   * Whether the viewer may currently grab or click this figure. False while a
+   * routine is playing (e.g. exploding / lingering as debris) so a "dead" body
+   * can't be dragged around.
+   */
+  get canInteract(): boolean {
+    return this.action !== "routine";
+  }
+
   /** Request a new action, interrupting whatever is running. */
   setAction(action: ActionId, req: ActionRequest = {}): void {
     if (this.held && action !== "pickedUp" && action !== "idle") return;
@@ -140,7 +149,9 @@ export class Figure extends Entity {
     // Forget clicks older than the widest configured window.
     let maxWindow = 1.5;
     for (const g of gestures) maxWindow = Math.max(maxWindow, g.within ?? 1.5);
-    this.clickTimes = this.clickTimes.filter((t) => this.clock - t <= maxWindow);
+    this.clickTimes = this.clickTimes.filter(
+      (t) => this.clock - t <= maxWindow,
+    );
   }
 
   /** Start a one-shot routine (animation → linger → vanish → respawn). */
@@ -165,7 +176,10 @@ export class Figure extends Entity {
     if (!outcomes || outcomes.length === 0) return null;
     let best: DropOutcome | null = null;
     for (const outcome of outcomes) {
-      if (height >= outcome.minHeight && (!best || outcome.minHeight > best.minHeight)) {
+      if (
+        height >= outcome.minHeight &&
+        (!best || outcome.minHeight > best.minHeight)
+      ) {
         best = outcome;
       }
     }
@@ -326,7 +340,8 @@ export class Figure extends Entity {
     const { min, max } = this.ctx.bounds;
     const margin = this.size.x;
     const from = routine.respawn?.from ?? "random";
-    const side = from === "random" ? (this.ctx.rng.chance(0.5) ? "left" : "right") : from;
+    const side =
+      from === "random" ? (this.ctx.rng.chance(0.5) ? "left" : "right") : from;
 
     const spawnY = this.ctx.projection === "sideOn" ? 0 : this.position.y;
     this.position.x = side === "left" ? min.x - margin : max.x + margin;
@@ -338,7 +353,10 @@ export class Figure extends Entity {
     this.routinePhase = "gone";
     // Hand back to normal behaviour by walking in to a random interior spot.
     this.setAction("walk", {
-      target: { x: this.ctx.rng.range(min.x + margin, max.x - margin), y: spawnY },
+      target: {
+        x: this.ctx.rng.range(min.x + margin, max.x - margin),
+        y: spawnY,
+      },
     });
   }
 
