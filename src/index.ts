@@ -38,6 +38,7 @@ export type {
   EntityKind,
   ActionId,
   BuiltinAction,
+  FigureState,
   Projection,
   SpriteAnimationDef,
   SpriteSheetDef,

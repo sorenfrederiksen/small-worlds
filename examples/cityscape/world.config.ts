@@ -30,6 +30,7 @@ export function createCityscape(): WorldConfig {
 
   // Explode, leave debris for 3s, then walk back in from a random edge.
   const explode: FigureRoutine = {
+    name: "explode",
     animation: "explode",
     hold: 3,
     respawn: { delay: 0.6, from: "random" },
@@ -93,7 +94,7 @@ export function createCityscape(): WorldConfig {
               { action: "dance", weight: 1, minSeconds: 2, maxSeconds: 4 },
             ],
             reactions: [
-              // Greet a nearby citizen, who waves back.
+              // Greet a nearby citizen who is up and about, who waves back.
               {
                 withType: ["citizen"],
                 withKind: "figure",
@@ -101,6 +102,17 @@ export function createCityscape(): WorldConfig {
                 action: "greet",
                 reciprocate: "greet",
                 weight: 3,
+                unlessTargetState: ["routine"],
+              },
+              // Recoil in horror at a nearby citizen who has just exploded.
+              {
+                withType: ["citizen"],
+                withKind: "figure",
+                radius: 3,
+                action: "scream",
+                whenTargetRoutine: ["explode"],
+                weight: 6,
+                cooldown: 2,
               },
               // Occasionally wander into a building.
               {

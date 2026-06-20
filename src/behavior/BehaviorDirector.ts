@@ -216,6 +216,8 @@ export class BehaviorDirector {
 
     for (const other of this.ctx.entities) {
       if (other === figure) continue;
+      // Ignore hidden entities (inside a building, off-screen mid-respawn…).
+      if (!other.group.visible) continue;
       if (rule.withKind && other.kind !== rule.withKind) continue;
       if (
         rule.withType &&
@@ -223,6 +225,7 @@ export class BehaviorDirector {
         !rule.withType.includes(other.type)
       )
         continue;
+      if (!this.matchesState(other, rule)) continue;
 
       const dx = other.position.x - figure.position.x;
       const dy = other.position.y - figure.position.y;
@@ -233,5 +236,44 @@ export class BehaviorDirector {
       }
     }
     return best;
+  }
+
+  /** Apply a rule's target state / routine filters. */
+  private matchesState(other: Entity, rule: InteractionRule): boolean {
+    const {
+      whenTargetState,
+      unlessTargetState,
+      whenTargetRoutine,
+      unlessTargetRoutine,
+    } = rule;
+    if (
+      !whenTargetState?.length &&
+      !unlessTargetState?.length &&
+      !whenTargetRoutine?.length &&
+      !unlessTargetRoutine?.length
+    ) {
+      return true;
+    }
+    // States and routines only apply to figures.
+    const figure = other instanceof Figure ? other : undefined;
+    const state = figure?.state;
+    const routine = figure?.routineName;
+
+    if (whenTargetState?.length) {
+      if (state === undefined || !whenTargetState.includes(state)) return false;
+    }
+    if (unlessTargetState?.length) {
+      if (state !== undefined && unlessTargetState.includes(state))
+        return false;
+    }
+    if (whenTargetRoutine?.length) {
+      if (routine === undefined || !whenTargetRoutine.includes(routine))
+        return false;
+    }
+    if (unlessTargetRoutine?.length) {
+      if (routine !== undefined && unlessTargetRoutine.includes(routine))
+        return false;
+    }
+    return true;
   }
 }

@@ -24,6 +24,20 @@ export type BuiltinAction =
 
 export type ActionId = BuiltinAction | (string & {});
 
+/**
+ * A figure's observable high-level state, used to filter interaction rules
+ * (e.g. greet a citizen who is up and about, but scream at one who has just
+ * exploded). A figure is in exactly one state at a time.
+ */
+export type FigureState =
+  | "idle" // standing / ambient, free to be assigned a new action
+  | "walking" // moving toward a target
+  | "acting" // performing a timed action (greet, dance, custom…)
+  | "entering" // walking into or waiting inside a structure
+  | "fallen" // knocked over (e.g. dropped from a small height)
+  | "held" // picked up by the viewer
+  | "routine"; // performing a one-shot routine (e.g. exploded / lingering body)
+
 /** The three kinds of things that can live in a world. */
 export type EntityKind = "figure" | "structure" | "decoration";
 
@@ -88,6 +102,23 @@ export interface InteractionRule {
   /** Minimum seconds between firings of this rule for a given entity (default from behaviour). */
   cooldown?: number;
   /**
+   * Only fire when the target is a figure currently in one of these states.
+   * Non-figure targets never match a rule that sets this.
+   */
+  whenTargetState?: FigureState[];
+  /**
+   * Never fire when the target is a figure currently in one of these states
+   * (e.g. don't greet a figure that has exploded).
+   */
+  unlessTargetState?: FigureState[];
+  /**
+   * Only fire when the target figure is performing a routine with one of these
+   * names (see {@link FigureRoutine.name}). Implies the `routine` state.
+   */
+  whenTargetRoutine?: string[];
+  /** Never fire when the target figure is performing a routine with one of these names. */
+  unlessTargetRoutine?: string[];
+  /**
    * Optional id of an action the *other* entity should perform in response,
    * e.g. a figure greeting a structure's door so the door opens.
    */
@@ -138,6 +169,13 @@ export interface EntityConfigBase {
  * height-based drop outcomes.
  */
 export interface FigureRoutine {
+  /**
+   * Optional identifier so other figures can react to *this* routine
+   * specifically (via `whenTargetRoutine` / `unlessTargetRoutine`), rather than
+   * to the generic `routine` state. E.g. name an "explode" routine so only
+   * exploded figures are screamed at.
+   */
+  name?: string;
   /** Animation to play (must exist on the figure's sheet). */
   animation: string;
   /**

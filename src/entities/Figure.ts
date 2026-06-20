@@ -3,6 +3,7 @@ import type {
   DropOutcome,
   FigureConfig,
   FigureRoutine,
+  FigureState,
   Vec2,
 } from "../core/types";
 import { clamp, smoothstep } from "../core/math";
@@ -81,6 +82,32 @@ export class Figure extends Entity {
    */
   get canInteract(): boolean {
     return this.action !== "routine";
+  }
+
+  /** The figure's observable high-level state, used to filter interaction rules. */
+  get state(): FigureState {
+    if (this.held) return "held";
+    switch (this.action) {
+      case "routine":
+        return "routine";
+      case "fall":
+        return "fallen";
+      case "enter":
+        return "entering";
+      case "walk":
+        return "walking";
+      case "pickedUp":
+        return "held";
+      case "idle":
+        return "idle";
+      default:
+        return "acting";
+    }
+  }
+
+  /** Name of the routine currently being performed, if any (see FigureRoutine.name). */
+  get routineName(): string | undefined {
+    return this.action === "routine" ? this.routine?.name : undefined;
   }
 
   /** Request a new action, interrupting whatever is running. */

@@ -109,7 +109,7 @@ function drawPerson(
 
 export function buildFigureSheet(colour: string): SpriteSheetDef {
   const columns = 4;
-  const rows = 7;
+  const rows = 8;
   const url = makeSheet(columns, rows, 32, (ctx, frame, s) => {
     const t = frame % columns;
     const row = Math.floor(frame / columns);
@@ -184,6 +184,28 @@ export function buildFigureSheet(colour: string): SpriteSheetDef {
         }
         break;
       }
+      case 7: {
+        // scream (arms thrown up, panicking)
+        const shake = t % 2 ? 1 : -1;
+        drawPerson(ctx, s, colour, {
+          armL: 4 + t * 0.4,
+          armR: 4 + t * 0.4,
+          lean: shake,
+          bob: t % 2 ? -1.5 : 0,
+        });
+        // little motion ticks beside the head
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = 1;
+        const hx = s / 2;
+        const hy = s * 0.6 - s * 0.62;
+        ctx.beginPath();
+        ctx.moveTo(hx - s * 0.22, hy);
+        ctx.lineTo(hx - s * 0.28, hy - 2 * shake);
+        ctx.moveTo(hx + s * 0.22, hy);
+        ctx.lineTo(hx + s * 0.28, hy + 2 * shake);
+        ctx.stroke();
+        break;
+      }
     }
   });
 
@@ -201,6 +223,7 @@ export function buildFigureSheet(colour: string): SpriteSheetDef {
       fall: { frames: [16, 17, 18, 19], fps: 8, loop: false },
       pickedUp: { frames: [20, 21, 22, 23], fps: 10 },
       explode: { frames: [24, 25, 26, 27], fps: 12, loop: false },
+      scream: { frames: [28, 29, 30, 31], fps: 9 },
     },
   };
 }
