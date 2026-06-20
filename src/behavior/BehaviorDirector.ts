@@ -54,8 +54,11 @@ export class BehaviorDirector {
 
     if (figure.isBusy) return;
 
-    // Reactions take priority over ambient wandering.
+    // Reactions take priority, and may interrupt an in-progress timed action.
     if (this.tryReactions(figure, mem)) return;
+
+    // Don't let ambient re-decisions cut a running timed action (dance, etc.) short.
+    if (figure.isActing) return;
 
     mem.nextDecision -= dt;
     if (mem.nextDecision <= 0) this.chooseAmbient(figure, mem);

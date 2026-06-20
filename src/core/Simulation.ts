@@ -84,6 +84,12 @@ export class Simulation {
     this.byId.delete(id);
     const idx = this.entityList.indexOf(entity);
     if (idx >= 0) this.entityList.splice(idx, 1);
+    // Release a removed figure from any structure it was occupying.
+    if (entity instanceof Figure) {
+      for (const other of this.entityList) {
+        if (other instanceof Structure) other.leave(entity);
+      }
+    }
     entity.dispose();
   }
 

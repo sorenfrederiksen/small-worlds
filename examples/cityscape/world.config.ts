@@ -115,7 +115,7 @@ export function createCityscape(): WorldConfig {
           // Easter egg: click a citizen 5 times within 2s and they explode.
           gestures: [{ clicks: 5, within: 2, routine: explode }],
           // Drop from low height -> fall over; from high (>= 3 units) -> explode.
-          dropOutcomes: [{ minHeight: 3, routine: explode }],
+          dropOutcomes: [{ minDistance: 3, routine: explode }],
           behavior: {
             speed: 1.1 + (i % 3) * 0.3,
             roam: bounds,

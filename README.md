@@ -138,15 +138,16 @@ The adapter reuses react-three-fiber's renderer, orthographic camera, and `useFr
 
 | Kind | What it is | Highlights |
 | --- | --- | --- |
-| **Figure** | A little person | Executes one action at a time (`idle`, `walk`, `greet`, `dance`, `enter`, `fall`, `pickedUp`); autonomous via `behavior`; draggable. |
-| **Structure** | A static feature (building, café table, phone booth) | Optional animated `parts` (doors/windows) that react to figures; can be `enterable`. |
+| **Figure** | A little person | Executes one action at a time (`idle`, `walk`, `greet`, `dance`, `enter`, `falling`/`fallen`, `pickedUp`, custom); autonomous via `behavior`; draggable; can run one-shot **routines**. |
+| **Structure** | A static feature (building, café table, phone booth) | Animated `parts` (doors/windows) that react to interaction and occupancy; `enterable` with optional `capacity`; landable `surfaces`. |
 | **Decoration** | Ambient, non-interactive element (clouds, birds, bushes) | Loops an animation and can `drift` across the scene, wrapping at the bounds. |
 
 ### Behaviour & interactions
 
 - **Ambient** actions are chosen by *weighted* random selection, so common actions dominate while rare ones still surface.
 - **Reactions** fire when another entity matching `withType` / `withKind` comes within `radius`. A reaction can ask the other party to `reciprocate` (a mutual greeting, or a structure opening a door).
-- All randomness flows through a seeded RNG ([`Rng`](src/core/math.ts)) — set `seed` for a reproducible loop, omit it for a fresh one each load.
+- **State filters** — restrict a reaction by the target's state or routine: `whenTargetState` / `unlessTargetState` (e.g. `"routine"`, `"falling"`) and `whenTargetRoutine` / `unlessTargetRoutine` (match a named routine like `"explode"`).
+- All randomness flows through a seeded RNG ([`Rng`](src/core/math.ts)) — set `seed` for a repeatable loop, omit it for a fresh one each load. (Selection is deterministic; exact frame timing still depends on `dt`.)
 - `cooldown`s keep interactions from re-firing every frame.
 
 ### Viewer interaction
@@ -169,10 +170,49 @@ Hook routines up two ways:
   ```ts
   gestures: [{ clicks: 5, within: 2, routine: explode }] // 5-click easter egg
   ```
-- **Drop outcomes** (side-on worlds) — the release height selects the result; the highest matching `minHeight` wins, otherwise the figure just falls over:
+- **Drop outcomes** (side-on worlds) — the distance a dropped figure *falls* selects the result; the highest matching `minDistance` wins, otherwise the figure just falls over:
   ```ts
-  dropOutcomes: [{ minHeight: 3, routine: explode }] // drop from high -> explode
+  dropOutcomes: [{ minDistance: 3, routine: explode }] // long fall -> explode
   ```
+
+### Structures: surfaces, capacity & occupancy
+
+- **Surfaces** (side-on) — give a structure landable ledges so figures can be dropped onto a rooftop or table; they walk off the edge and fall when they wander past it:
+  ```ts
+  surfaces: [{ height: 3.4, halfWidth: 1.5 }]
+  ```
+- **Capacity & occupancy** — cap how many figures may be inside, and drive parts from the current occupants:
+  ```ts
+  capacity: 2,
+  parts: {
+    door: { animation: 'open' },
+    // static form…
+    windows: { animation: 'dark', whenOccupied: 'lit', whenVacant: 'dark' },
+    // …or a function of the figures inside:
+    sign: { animation: 'off', state: (occupants) => (occupants.length ? 'on' : 'off') },
+  }
+  ```
+  A figure that arrives at a full structure turns around instead of entering.
+
+### Sounds
+
+Attach optional sounds to animations (lazily creates a Web Audio context — no cost if unused):
+
+```ts
+animations: {
+  greet:   { frames: [...], sound: 'chirp.mp3' },                  // play on start (and each loop)
+  walk:    { frames: [...], sound: { url: 'step.ogg', on: [0, 2] } }, // footsteps on given frames
+  explode: { frames: [...], sound: { url: 'boom.ogg', volume: 0.6, detune: 0.1 } },
+}
+```
+
+Master volume/mute live on the config, and a DOM toggle can be wired by id:
+
+```ts
+sound: { volume: 0.8, muteToggle: 'mute-button' } // toggles `aria-pressed` / `data-muted`
+```
+
+You can also call [`bindMuteToggle`](src/audio/muteToggle.ts)`(world.simulation.sound, el)` or set `world.simulation.sound.muted` directly. (Audio starts after the first user gesture, per browser autoplay rules.)
 
 ## Architecture
 
@@ -204,7 +244,8 @@ WorldConfig (data)
 - Frame stepping mutates UV offsets only — no per-frame allocations in the hot path.
 - Capped pixel ratio (`maxPixelRatio`) and off-screen pause (`pauseOffscreen`) by default.
 - `MeshBasicMaterial` with `depthWrite: false` and stable `renderOrder` depth sorting (no lighting cost).
-- A natural next step for very large crowds is `InstancedMesh` batching per spritesheet — the entity/animator split is designed to allow it.
+- Animation sounds share one lazily-created Web Audio context with cached, reused buffers.
+- Planned: `InstancedMesh` batching per spritesheet for very large crowds — the entity/animator split is designed to allow it.
 
 ## Scripts
 
@@ -213,6 +254,7 @@ WorldConfig (data)
 | `npm run dev` | Serve the example cityscape. |
 | `npm run build` | Emit types + bundle the library (ESM + CJS). |
 | `npm run typecheck` | Type-check without emitting. |
+| `npm test` | Run the unit tests (vitest). |
 | `npm run lint` | Lint the source. |
 
 ## License

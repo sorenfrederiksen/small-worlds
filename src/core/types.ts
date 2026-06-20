@@ -228,10 +228,10 @@ export interface FigureGesture {
   routine: FigureRoutine;
 }
 
-/** A height-dependent outcome when a held figure is dropped (side-on worlds only). */
+/** A distance-dependent outcome when a held figure is dropped (side-on worlds only). */
 export interface DropOutcome {
   /** Minimum distance fallen (world units) for this outcome to apply. */
-  minHeight: number;
+  minDistance: number;
   /** The routine to perform on landing. */
   routine: FigureRoutine;
 }
@@ -244,8 +244,8 @@ export interface FigureConfig extends EntityConfigBase {
   gestures?: FigureGesture[];
   /**
    * Distance-dependent landing outcomes when the viewer drops the figure in a
-   * side-on world. The outcome with the greatest `minHeight` not exceeding the
-   * distance the figure actually falls (release height minus the surface it
+   * side-on world. The outcome with the greatest `minDistance` not exceeding
+   * the distance the figure actually falls (release height minus the surface it
    * lands on) wins; if none match, the figure simply falls over.
    */
   dropOutcomes?: DropOutcome[];

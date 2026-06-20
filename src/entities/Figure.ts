@@ -84,6 +84,15 @@ export class Figure extends Entity {
     return this.action !== "routine";
   }
 
+  /**
+   * Whether a timed action (greet, dance, scream, custom…) is still running.
+   * Such actions shouldn't be cut short by ambient re-decisions, but may still
+   * be interrupted by a higher-priority reaction.
+   */
+  get isActing(): boolean {
+    return this.timer > 0 && this.state === "acting";
+  }
+
   /** The figure's observable high-level state, used to filter interaction rules. */
   get state(): FigureState {
     if (this.held) return "held";
@@ -226,8 +235,8 @@ export class Figure extends Entity {
     let best: DropOutcome | null = null;
     for (const outcome of outcomes) {
       if (
-        distance >= outcome.minHeight &&
-        (!best || outcome.minHeight > best.minHeight)
+        distance >= outcome.minDistance &&
+        (!best || outcome.minDistance > best.minDistance)
       ) {
         best = outcome;
       }
