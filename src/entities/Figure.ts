@@ -22,7 +22,7 @@ export interface ActionRequest {
   /** Animation to play; defaults to the action id if the sheet has it. */
   animation?: string;
   /** Fired when a walk/enter reaches its target (e.g. to open a door on arrival). */
-  onArrive?: () => void;
+  onArrive?: () => boolean | void;
   /** Fired once when the action finishes naturally (not when interrupted). */
   onComplete?: () => void;
 }
@@ -314,11 +314,15 @@ export class Figure extends Entity {
   }
 
   private beginEnter(): void {
-    // Reached the doorway: signal arrival (which opens the door) then hide
-    // "inside" for a while before re-emerging and leaving.
+    // Reached the doorway: ask to be admitted (this also opens the door). If
+    // the structure is full, turn around and resume instead of going inside.
+    const admitted = this.request.onArrive?.();
+    if (admitted === false) {
+      this.complete();
+      return;
+    }
     this.phase = "inside";
     this.timer = this.request.duration ?? 4;
-    this.request.onArrive?.();
     this.playAnimation("idle", true);
     this.group.visible = false;
   }

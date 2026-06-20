@@ -6,6 +6,7 @@ import type {
 } from "../core/types";
 import { SpriteAnimator } from "../sprites/SpriteAnimator";
 import { Entity } from "./Entity";
+import type { Figure } from "./Figure";
 import type { WorldContext } from "./WorldContext";
 
 /** A single animated, triggerable sub-part of a structure (door, window...). */
@@ -43,6 +44,11 @@ class StructurePart {
     this.animator.play(animation, true);
   }
 
+  /** Hold a state animation without restarting it if already playing. */
+  setState(animation: string): void {
+    this.animator.play(animation);
+  }
+
   update(dt: number): void {
     this.animator.update(dt);
   }
@@ -61,14 +67,18 @@ export class Structure extends Entity {
   readonly kind = "structure" as const;
   readonly config: StructureConfig;
   readonly enterable: boolean;
+  /** Maximum number of figures that may be inside at once (Infinity = unlimited). */
+  readonly capacity: number;
   /** Resolved landable surfaces in world space (side-on worlds). */
   readonly surfaces: { centerX: number; halfWidth: number; height: number }[];
   private readonly parts = new Map<string, StructurePart>();
+  private readonly occupantList: Figure[] = [];
 
   constructor(config: StructureConfig, ctx: WorldContext) {
     super(config, "structure", ctx);
     this.config = config;
     this.enterable = config.enterable ?? false;
+    this.capacity = config.capacity ?? Infinity;
 
     const halfWidth = this.size.x / 2;
     this.surfaces = (config.surfaces ?? []).map((s) => ({
@@ -89,6 +99,54 @@ export class Structure extends Entity {
       );
       this.group.add(part.mesh);
       this.parts.set(name, part);
+    }
+
+    // Apply the initial (vacant) occupancy state to any responsive parts.
+    this.refreshOccupancyParts();
+  }
+
+  /** The figures currently inside this structure. */
+  get occupants(): readonly Figure[] {
+    return this.occupantList;
+  }
+
+  /** Whether another figure may currently enter. */
+  get hasRoom(): boolean {
+    return this.enterable && this.occupantList.length < this.capacity;
+  }
+
+  /**
+   * Try to admit a figure. Returns `true` if there was room (and the figure was
+   * added), driving any occupancy-responsive parts.
+   */
+  enter(figure: Figure): boolean {
+    if (this.occupantList.length >= this.capacity) return false;
+    this.occupantList.push(figure);
+    this.refreshOccupancyParts();
+    return true;
+  }
+
+  /** Release a figure that has left. */
+  leave(figure: Figure): void {
+    const i = this.occupantList.indexOf(figure);
+    if (i >= 0) this.occupantList.splice(i, 1);
+    this.refreshOccupancyParts();
+  }
+
+  /** Drive each part toward its state animation, based on the current occupants. */
+  private refreshOccupancyParts(): void {
+    const count = this.occupantList.length;
+    const full = count >= this.capacity;
+    const occupied = count > 0;
+    for (const [name, part] of this.parts) {
+      const def = this.config.parts?.[name];
+      if (!def) continue;
+      const anim = def.state
+        ? def.state(this.occupantList)
+        : (full && def.whenFull) ||
+          (occupied && def.whenOccupied) ||
+          def.whenVacant;
+      if (anim) part.setState(anim);
     }
   }
 

@@ -171,14 +171,23 @@ export class BehaviorDirector {
       const structure = other;
       // Semi-random dwell time, configurable per structure.
       const dwell = structure.config.dwell ?? { min: 3, max: 7 };
+      let admitted = false;
       figure.setAction("enter", {
         target: { x: structure.position.x, y: structure.position.y },
         duration: this.rng.range(dwell.min, dwell.max),
-        // Open the door only once the figure actually reaches it.
-        onArrive: () => structure.reactTo("enter"),
+        // On arrival, claim a slot (respecting capacity) and open the door.
+        // Returning false (no room) makes the figure turn around.
+        onArrive: () => {
+          admitted = structure.enter(figure);
+          if (admitted) structure.reactTo("enter");
+          return admitted;
+        },
         onComplete: () => {
-          // Re-open the door for the exit, then hold off re-entering for a while.
-          structure.reactTo("enter");
+          if (admitted) {
+            structure.leave(figure);
+            // Re-open the door for the exit.
+            structure.reactTo("enter");
+          }
           mem.cooldowns.set(key, rule.cooldown ?? defaultCooldown);
           mem.nextDecision = this.rng.range(0.2, 1);
         },
@@ -226,6 +235,13 @@ export class BehaviorDirector {
       )
         continue;
       if (!this.matchesState(other, rule)) continue;
+      // Don't head for a structure that's already at capacity.
+      if (
+        rule.action === "enter" &&
+        other instanceof Structure &&
+        !other.hasRoom
+      )
+        continue;
 
       const dx = other.position.x - figure.position.x;
       const dy = other.position.y - figure.position.y;

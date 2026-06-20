@@ -6,6 +6,8 @@
  * object — or an array of entity descriptors — and get a living scene back.
  */
 
+import type { Figure } from "../entities/Figure";
+
 /** A point on the 2D ground plane. `x` runs right, `y` runs "up" the plane (also used for depth sorting). */
 export interface Vec2 {
   x: number;
@@ -238,6 +240,11 @@ export interface StructureConfig extends EntityConfigBase {
   /** Whether figures may path *into* this structure (enter action). */
   enterable?: boolean;
   /**
+   * Maximum number of figures that may occupy this structure at once. Figures
+   * can't enter while it is full. Defaults to unlimited.
+   */
+  capacity?: number;
+  /**
    * How long (seconds) a figure that enters stays inside before leaving. A
    * value is picked semi-randomly from this range each visit. Defaults to
    * `{ min: 3, max: 7 }`.
@@ -268,6 +275,26 @@ export interface StructurePartDef {
   animation: string;
   /** Offset of the part relative to the structure anchor, in world units. */
   offset?: Vec2;
+  /**
+   * Animation to hold while the structure has at least one occupant (e.g. a
+   * window lighting up when a figure has entered). Re-applied as occupancy
+   * changes; only triggered when defined.
+   */
+  whenOccupied?: string;
+  /** Animation to hold while the structure is empty. Used as the part's resting state. */
+  whenVacant?: string;
+  /** Animation to hold while the structure is at full capacity (e.g. a "full" sign). */
+  whenFull?: string;
+  /**
+   * Dynamically choose the part's state animation from the figures currently
+   * inside the structure. When provided, this takes precedence over
+   * `whenOccupied` / `whenVacant` / `whenFull`. Return `undefined` (or `null`)
+   * to leave the part's current animation unchanged.
+   *
+   * @example
+   * state: (occupants) => (occupants.length > 0 ? "windowsLit" : "windowsDark")
+   */
+  state?: (occupants: readonly Figure[]) => string | undefined | null;
 }
 
 /** A non-interactive ambient element (clouds, bushes, birds). */

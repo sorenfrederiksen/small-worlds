@@ -51,11 +51,23 @@ export function createCityscape(): WorldConfig {
         position: { x: -4, y: 0 },
         visual: { sheet: cafeSheet, width: 4 },
         enterable: true,
+        // Up to two patrons at once.
+        capacity: 2,
         // Visitors linger in the café for a good while.
         dwell: { min: 5, max: 10 },
         // A rooftop you can drop figures onto.
         surfaces: [{ height: 3.4, halfWidth: 1.5 }],
-        parts: { enter: { animation: "enter" } },
+        parts: {
+          enter: { animation: "enter" },
+          // Windows lit whenever anyone is inside — chosen by a function of the
+          // current occupants (here just their count, but it could inspect
+          // their types or states).
+          windows: {
+            animation: "windowsDark",
+            state: (occupants) =>
+              occupants.length > 0 ? "windowsLit" : "windowsDark",
+          },
+        },
       },
       {
         kind: "structure",
@@ -64,11 +76,20 @@ export function createCityscape(): WorldConfig {
         position: { x: 4.5, y: 0 },
         visual: { sheet: towerSheet, width: 4.2 },
         enterable: true,
+        // Only one visitor fits in the tower.
+        capacity: 1,
         // Quick in-and-out at the tower.
         dwell: { min: 2, max: 4 },
         // Tower rooftop.
         surfaces: [{ height: 3.6, halfWidth: 1.6 }],
-        parts: { enter: { animation: "enter" } },
+        parts: {
+          enter: { animation: "enter" },
+          windows: {
+            animation: "windowsDark",
+            whenVacant: "windowsDark",
+            whenOccupied: "windowsLit",
+          },
+        },
       },
 
       // --- Figures --------------------------------------------------------

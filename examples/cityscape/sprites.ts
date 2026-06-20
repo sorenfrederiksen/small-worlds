@@ -242,36 +242,46 @@ export function buildFigureSheet(colour: string): SpriteSheetDef {
 }
 
 export function buildBuildingSheet(colour: string): SpriteSheetDef {
-  const columns = 3;
+  const columns = 5;
   const rows = 1;
+  // Window grid, shared by the dark/lit overlay frames.
+  const windows: [number, number][] = [];
+  for (let wy = 0; wy < 2; wy++) {
+    for (let wx = 0; wx < 3; wx++) {
+      windows.push([0.2 + wx * 0.22, 0.25 + wy * 0.22]);
+    }
+  }
+
   const url = makeSheet(columns, rows, 64, (ctx, frame, s) => {
-    // Frame 0: the building. Frames 1-2: just the door (closed / open) overlay.
-    if (frame === 0) {
-      ctx.fillStyle = colour;
-      ctx.fillRect(s * 0.1, s * 0.15, s * 0.8, s * 0.85);
-      // windows
-      ctx.fillStyle = "#fce99b";
-      for (let wy = 0; wy < 2; wy++) {
-        for (let wx = 0; wx < 3; wx++) {
-          ctx.fillRect(
-            s * (0.2 + wx * 0.22),
-            s * (0.25 + wy * 0.22),
-            s * 0.12,
-            s * 0.14,
-          );
-        }
+    switch (frame) {
+      case 0: {
+        // Building wall + roof (windows live on their own overlay frames).
+        ctx.fillStyle = colour;
+        ctx.fillRect(s * 0.1, s * 0.15, s * 0.8, s * 0.85);
+        ctx.fillStyle = "#5b3a2e";
+        ctx.fillRect(s * 0.06, s * 0.1, s * 0.88, s * 0.08);
+        break;
       }
-      // roof
-      ctx.fillStyle = "#5b3a2e";
-      ctx.fillRect(s * 0.06, s * 0.1, s * 0.88, s * 0.08);
-    } else {
-      // Door overlay: dark (closed) vs lit (open).
-      const open = frame === 2;
-      ctx.fillStyle = open ? "#ffd27d" : "#2a1c14";
-      ctx.fillRect(s * 0.42, s * 0.66, s * 0.16, s * 0.34);
-      ctx.strokeStyle = "#3a2b21";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(s * 0.42, s * 0.66, s * 0.16, s * 0.34);
+      case 1:
+      case 2: {
+        // Door overlay: dark (closed) vs lit (open).
+        const open = frame === 2;
+        ctx.fillStyle = open ? "#ffd27d" : "#2a1c14";
+        ctx.fillRect(s * 0.42, s * 0.66, s * 0.16, s * 0.34);
+        ctx.strokeStyle = "#3a2b21";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(s * 0.42, s * 0.66, s * 0.16, s * 0.34);
+        break;
+      }
+      case 3:
+      case 4: {
+        // Window overlay: dark (vacant) vs lit (occupied).
+        ctx.fillStyle = frame === 4 ? "#fce99b" : "#37485a";
+        for (const [wx, wy] of windows) {
+          ctx.fillRect(s * wx, s * wy, s * 0.12, s * 0.14);
+        }
+        break;
+      }
     }
   });
 
@@ -284,6 +294,8 @@ export function buildBuildingSheet(colour: string): SpriteSheetDef {
       closed: { frames: [1] },
       // Door "enter" pulse: closed -> open -> closed.
       enter: { frames: [1, 2, 2, 1], fps: 3, loop: false },
+      windowsDark: { frames: [3] },
+      windowsLit: { frames: [4] },
     },
     defaultAnimation: "idle",
   };
