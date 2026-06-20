@@ -91,7 +91,8 @@ export class Figure extends Entity {
       case "routine":
         return "routine";
       case "fall":
-        return "fallen";
+        // Airborne vs. landed: descending is "falling", lying is "fallen".
+        return this.phase === "down" ? "fallen" : "falling";
       case "enter":
         return "entering";
       case "walk":
@@ -119,11 +120,28 @@ export class Figure extends Entity {
     this.phase = "active";
     this.group.visible = true;
 
-    const anim = req.animation ?? action;
-    const hasAnim = anim in this.animator.sheet.def.animations;
-    this.playAnimation(hasAnim ? anim : "idle", true);
+    if (action === "fall") {
+      // Start airborne with a dramatic flail; the landed pose takes over later.
+      this.playFirstAnimation(["falling", "fall"]);
+    } else {
+      const anim = req.animation ?? action;
+      const hasAnim = anim in this.animator.sheet.def.animations;
+      this.playAnimation(hasAnim ? anim : "idle", true);
+    }
 
     if (req.target) this.faceTowards(req.target.x);
+  }
+
+  /** Play the first of `names` that the sheet defines, else fall back to idle. */
+  private playFirstAnimation(names: string[]): void {
+    const anims = this.animator.sheet.def.animations;
+    for (const name of names) {
+      if (name in anims) {
+        this.playAnimation(name, true);
+        return;
+      }
+    }
+    this.playAnimation("idle", true);
   }
 
   /** Called by the pointer controls when the viewer grabs this figure. */
@@ -332,8 +350,10 @@ export class Figure extends Entity {
     }
 
     if (this.phase !== "down") {
+      // Just landed: switch from the airborne flail to the fallen pose.
       this.phase = "down";
       this.timer = 0.9;
+      this.playFirstAnimation(["fallen", "fall"]);
       return;
     }
     this.timer -= dt;

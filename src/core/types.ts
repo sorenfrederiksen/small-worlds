@@ -34,7 +34,8 @@ export type FigureState =
   | "walking" // moving toward a target
   | "acting" // performing a timed action (greet, dance, custom…)
   | "entering" // walking into or waiting inside a structure
-  | "fallen" // knocked over (e.g. dropped from a small height)
+  | "falling" // airborne after a drop / walking off a ledge
+  | "fallen" // landed and knocked over
   | "held" // picked up by the viewer
   | "routine"; // performing a one-shot routine (e.g. exploded / lingering body)
 

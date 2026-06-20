@@ -109,7 +109,7 @@ function drawPerson(
 
 export function buildFigureSheet(colour: string): SpriteSheetDef {
   const columns = 4;
-  const rows = 8;
+  const rows = 9;
   const url = makeSheet(columns, rows, 32, (ctx, frame, s) => {
     const t = frame % columns;
     const row = Math.floor(frame / columns);
@@ -136,8 +136,8 @@ export function buildFigureSheet(colour: string): SpriteSheetDef {
           bob: t % 2 ? -1.5 : 0,
         });
         break;
-      case 4: // fall
-        drawPerson(ctx, s, colour, { flop: t > 0, lean: t });
+      case 4: // fallen (lying on the ground, settling)
+        drawPerson(ctx, s, colour, { flop: true, lean: t * 0.5 });
         break;
       case 5: // pickedUp (flailing)
         drawPerson(ctx, s, colour, {
@@ -206,6 +206,18 @@ export function buildFigureSheet(colour: string): SpriteSheetDef {
         ctx.stroke();
         break;
       }
+      case 8: {
+        // falling (airborne, flailing arms and legs dramatically)
+        const w = Math.sin(t * 1.7);
+        drawPerson(ctx, s, colour, {
+          armL: 3 + w * 3,
+          armR: 3 - w * 3,
+          legSpread: 3 + Math.abs(w) * 3,
+          lean: w * 2.5,
+          bob: t % 2 ? -1 : 1,
+        });
+        break;
+      }
     }
   });
 
@@ -220,7 +232,8 @@ export function buildFigureSheet(colour: string): SpriteSheetDef {
       walk: { frames: [4, 5, 6, 7], fps: 8 },
       greet: { frames: [8, 9, 10, 9], fps: 6, loop: false },
       dance: { frames: [12, 13, 14, 15], fps: 8 },
-      fall: { frames: [16, 17, 18, 19], fps: 8, loop: false },
+      falling: { frames: [32, 33, 34, 35], fps: 12 },
+      fallen: { frames: [16, 17, 18, 19], fps: 6, loop: false },
       pickedUp: { frames: [20, 21, 22, 23], fps: 10 },
       explode: { frames: [24, 25, 26, 27], fps: 12, loop: false },
       scream: { frames: [28, 29, 30, 31], fps: 9 },
